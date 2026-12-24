@@ -3,137 +3,313 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>THE EYE</title>
-
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OBSERVER.exe</title>
 <style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-}
-
-body {
-    background: #050505;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    overflow: hidden;
-    cursor: crosshair;
-}
-
-.eye {
-    width: 320px;
-    height: 210px;
-    background: white;
-    border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
-    position: relative;
-    overflow: hidden;
-    box-shadow:
-        0 0 30px rgba(255,255,255,0.15),
-        0 0 100px rgba(255,255,255,0.05);
-    animation: blink 6s infinite;
-}
-
-.iris {
-    width: 115px;
-    height: 115px;
-    background: radial-gradient(
-        circle,
-        #080808 0%,
-        #151515 22%,
-        #542020 38%,
-        #a52a2a 55%,
-        #4a1111 75%,
-        #111 100%
-    );
-    border-radius: 50%;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
-
-.pupil {
-    width: 48px;
-    height: 48px;
-    background: #000;
-    border-radius: 50%;
-    box-shadow: 0 0 10px black;
-}
-
-.eye::after {
-    content: "";
-    position: absolute;
-    top: 20px;
-    left: 65px;
-    width: 30px;
-    height: 15px;
-    background: white;
-    border-radius: 50%;
-    opacity: 0.8;
-}
-
-@keyframes blink {
-    0%, 45%, 48%, 100% {
-        transform: scaleY(1);
-    }
-    46%, 47% {
-        transform: scaleY(0.03);
-    }
-}
-
-.label {
-    position: absolute;
-    bottom: 40px;
-    color: #444;
-    font-family: monospace;
-    letter-spacing: 8px;
-    font-size: 12px;
-}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100%;overflow:hidden;background:#020202}
+canvas{width:100%;height:100%;display:block;cursor:crosshair}
 </style>
 </head>
-
 <body>
-
-<div class="eye" id="eye">
-    <div class="iris" id="iris">
-        <div class="pupil"></div>
-    </div>
-</div>
-
-<div class="label">IT SEES YOU</div>
-
+<canvas id="eye"></canvas>
 <script>
-const eye = document.getElementById("eye");
-const iris = document.getElementById("iris");
+const canvas=document.getElementById("eye");
+const ctx=canvas.getContext("2d");
 
-document.addEventListener("mousemove", (e) => {
-    const rect = eye.getBoundingClientRect();
+let W,H,D;
+let mouse={x:0,y:0};
+let pupil=0.39;
+let targetPupil=0.39;
+let time=0;
+let blink=1;
+let blinkTarget=1;
+let vessels=[];
+let fibers=[];
 
-    const eyeX = rect.left + rect.width / 2;
-    const eyeY = rect.top + rect.height / 2;
+function resize(){
+ D=Math.min(devicePixelRatio||1,2);
+ W=innerWidth; H=innerHeight;
+ canvas.width=W*D;
+ canvas.height=H*D;
+ ctx.setTransform(D,0,0,D,0,0);
+ generateDetails();
+}
+window.addEventListener("resize",resize);
 
-    const dx = e.clientX - eyeX;
-    const dy = e.clientY - eyeY;
-
-    const angle = Math.atan2(dy, dx);
-    const distance = Math.min(
-        Math.sqrt(dx * dx + dy * dy) / 8,
-        45
-    );
-
-    const x = Math.cos(angle) * distance;
-    const y = Math.sin(angle) * distance;
-
-    iris.style.left = `calc(50% + ${x}px)`;
-    iris.style.top = `calc(50% + ${y}px)`;
+window.addEventListener("mousemove",e=>{
+ mouse.x=e.clientX;
+ mouse.y=e.clientY;
 });
-</script>
 
+window.addEventListener("mousedown",()=>{
+ targetPupil=.19;
+});
+window.addEventListener("mouseup",()=>{
+ targetPupil=.39;
+});
+window.addEventListener("touchmove",e=>{
+ mouse.x=e.touches[0].clientX;
+ mouse.y=e.touches[0].clientY;
+});
+
+function random(a,b){return a+Math.random()*(b-a)}
+
+function generateDetails(){
+ vessels=[];
+ fibers=[];
+
+ // Blood vessels
+ for(let i=0;i<180;i++){
+ let side=Math.random()<.5?-1:1;
+ vessels.push({
+ angle:random(-1.25,1.25),
+ side,
+ length:random(.15,.75),
+ width:random(.5,2.1),
+ curve:random(-.5,.5),
+ red:random(70,180)
+ });
+ }
+
+ // Iris radial fibers
+ for(let i=0;i<1800;i++){
+ fibers.push({
+ angle:Math.random()*Math.PI*2,
+ inner:random(.29,.51),
+ outer:random(.67,.97),
+ width:random(.3,1.6),
+ shade:random(100,220),
+ red:Math.random()
+ });
+ }
+}
+
+function draw(){
+ time+=.016;
+
+ ctx.clearRect(0,0,W,H);
+
+ let cx=W/2,cy=H/2;
+ let size=Math.min(W*.47,H*.43);
+ let eyeW=size*1.55;
+ let eyeH=size*.88;
+
+ // Background
+ let bg=ctx.createRadialGradient(cx,cy,10,cx,cy,size*2.5);
+ bg.addColorStop(0,"#180505");
+ bg.addColorStop(.5,"#080303");
+ bg.addColorStop(1,"#010101");
+ ctx.fillStyle=bg;
+ ctx.fillRect(0,0,W,H);
+
+ // Pupil dilation
+ let dist=Math.hypot(mouse.x-cx,mouse.y-cy);
+ let desired=.34+Math.min(dist/Math.max(W,H),.35)*.23;
+ targetPupil=desired;
+ pupil+=(targetPupil-pupil)*.035;
+
+ // Eye blink
+ if(Math.random()<.0008)blinkTarget=.035;
+ if(blink<.1)blinkTarget=1;
+ blink+=(blinkTarget-blink)*.24;
+
+ let eyeX=mouse.x-cx;
+ let eyeY=mouse.y-cy;
+ let moveX=Math.max(-size*.12,Math.min(size*.12,eyeX*.065));
+ let moveY=Math.max(-size*.09,Math.min(size*.09,eyeY*.065));
+
+ ctx.save();
+ ctx.translate(cx,cy);
+ ctx.scale(1,blink);
+
+ // Eye shape
+ ctx.beginPath();
+ ctx.moveTo(-eyeW/2,0);
+ ctx.bezierCurveTo(-eyeW*.28,-eyeH*1.15,eyeW*.28,-eyeH*1.15,eyeW/2,0);
+ ctx.bezierCurveTo(eyeW*.28,eyeH*1.15,-eyeW*.28,eyeH*1.15,-eyeW/2,0);
+ ctx.closePath();
+
+ ctx.shadowColor="#a00";
+ ctx.shadowBlur=35;
+ ctx.fillStyle="#100808";
+ ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.clip();
+
+ // Sclera
+ let sclera=ctx.createRadialGradient(0,0,size*.05,0,0,size*1.1);
+ sclera.addColorStop(0,"#d0ceca");
+ sclera.addColorStop(.45,"#aaa5a2");
+ sclera.addColorStop(.8,"#706664");
+ sclera.addColorStop(1,"#180707");
+ ctx.fillStyle=sclera;
+ ctx.fillRect(-eyeW,-eyeH,eyeW*2,eyeH*2);
+
+ // Red veins
+ for(let v of vessels){
+ let a=v.angle;
+ let sx=v.side*eyeW*.43;
+ let sy=Math.sin(a)*eyeH*.64;
+ let ex=v.side*(eyeW*.43-v.length*eyeW);
+ let ey=sy+Math.sin(a*2+v.curve)*eyeH*.45;
+
+ ctx.beginPath();
+ ctx.moveTo(sx,sy);
+ ctx.bezierCurveTo(
+ sx-v.side*eyeW*.12,sy+v.curve*eyeH,
+ ex+v.side*eyeW*.12,ey-v.curve*eyeH,
+ ex,ey
+ );
+ ctx.strokeStyle=`rgba(${v.red},${random(0,12)},${random(0,12)},.65)`;
+ ctx.lineWidth=v.width;
+ ctx.stroke();
+
+ // Smaller branches
+ for(let j=0;j<3;j++){
+ let f=random(.25,.8);
+ let bx=sx+(ex-sx)*f;
+ let by=sy+(ey-sy)*f;
+ ctx.beginPath();
+ ctx.moveTo(bx,by);
+ ctx.quadraticCurveTo(
+ bx+random(-20,20),by+random(-20,20),
+ bx+random(-35,35),by+random(-30,30)
+ );
+ ctx.strokeStyle="rgba(145,12,18,.42)";
+ ctx.lineWidth=.7;
+ ctx.stroke();
+ }
+ }
+
+ // Iris follows cursor
+ ctx.save();
+ ctx.translate(moveX,moveY);
+
+ let R=size*.52;
+
+ // Iris base
+ let iris=ctx.createRadialGradient(0,0,R*.1,0,0,R);
+ iris.addColorStop(0,"#030303");
+ iris.addColorStop(.25,"#180808");
+ iris.addColorStop(.42,"#581010");
+ iris.addColorStop(.62,"#a52b2b");
+ iris.addColorStop(.78,"#682020");
+ iris.addColorStop(.9,"#88817d");
+ iris.addColorStop(1,"#1c1111");
+
+ ctx.beginPath();
+ ctx.arc(0,0,R,0,Math.PI*2);
+ ctx.fillStyle=iris;
+ ctx.fill();
+
+ // Detailed iris fibers
+ for(let f of fibers){
+ let r1=R*f.inner;
+ let r2=R*f.outer;
+ let a=f.angle+Math.sin(time+f.angle*3)*.004;
+
+ ctx.beginPath();
+ ctx.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);
+ ctx.quadraticCurveTo(
+ Math.cos(a+.025)*R*.72,
+ Math.sin(a+.025)*R*.72,
+ Math.cos(a)*r2,
+ Math.sin(a)*r2
+ );
+
+ ctx.strokeStyle=f.red?
+ `rgba(${f.shade},${f.shade*.35},${f.shade*.3},.45)`:
+ `rgba(220,210,200,.32)`;
+ ctx.lineWidth=f.width;
+ ctx.stroke();
+ }
+
+ // Iris rings
+ for(let r of [.31,.36,.49,.52,.69,.94]){
+ ctx.beginPath();
+ ctx.arc(0,0,R*r,0,Math.PI*2);
+ ctx.strokeStyle="rgba(15,0,0,.35)";
+ ctx.lineWidth=2;
+ ctx.stroke();
+ }
+
+ // Pupil
+ let pupilR=R*pupil;
+ let pg=ctx.createRadialGradient(
+ -pupilR*.3,-pupilR*.3,1,0,0,pupilR*1.2
+ );
+ pg.addColorStop(0,"#000");
+ pg.addColorStop(.8,"#010101");
+ pg.addColorStop(1,"#260707");
+
+ ctx.beginPath();
+ ctx.arc(0,0,pupilR,0,Math.PI*2);
+ ctx.fillStyle=pg;
+ ctx.shadowColor="#000";
+ ctx.shadowBlur=20;
+ ctx.fill();
+ ctx.shadowBlur=0;
+
+ // Wet reflections
+ let shine=ctx.createRadialGradient(
+ -R*.35,-R*.48,1,
+ -R*.35,-R*.48,R*.23
+ );
+ shine.addColorStop(0,"rgba(255,255,255,.85)");
+ shine.addColorStop(1,"rgba(255,255,255,0)");
+
+ ctx.fillStyle=shine;
+ ctx.beginPath();
+ ctx.ellipse(-R*.35,-R*.48,R*.24,R*.12,-.5,0,Math.PI*2);
+ ctx.fill();
+
+ ctx.restore();
+
+ // Eye surface reflections
+ let reflection=ctx.createLinearGradient(0,-eyeH,0,eyeH);
+ reflection.addColorStop(0,"rgba(255,255,255,.18)");
+ reflection.addColorStop(.5,"transparent");
+ reflection.addColorStop(1,"rgba(0,0,0,.2)");
+ ctx.fillStyle=reflection;
+ ctx.fillRect(-eyeW,-eyeH,eyeW*2,eyeH*2);
+
+ ctx.restore();
+
+ // Atmospheric particles
+ for(let i=0;i<40;i++){
+ let x=(i*137+time*7)%(W);
+ let y=(i*91+Math.sin(time+i)*30)%H;
+ ctx.fillStyle="rgba(180,20,20,.25)";
+ ctx.fillRect(x,y,2,2);
+ }
+
+ // Scanlines
+ ctx.fillStyle="rgba(0,0,0,.2)";
+ for(let y=0;y<H;y+=4){
+ ctx.fillRect(0,y,W,1);
+ }
+
+ // Vignette
+ let vignette=ctx.createRadialGradient(cx,cy,size*.3,cx,cy,size*1.8);
+ vignette.addColorStop(0,"transparent");
+ vignette.addColorStop(1,"rgba(0,0,0,.8)");
+ ctx.fillStyle=vignette;
+ ctx.fillRect(0,0,W,H);
+
+ // Title
+ ctx.font="12px monospace";
+ ctx.fillStyle="rgba(170,20,20,.6)";
+ ctx.textAlign="center";
+ ctx.fillText("O B S E R V E R  /  ACTIVE",cx,H-35);
+
+ requestAnimationFrame(draw);
+}
+
+resize();
+mouse.x=W/2;
+mouse.y=H/2;
+draw();
+</script>
 </body>
 </html>
