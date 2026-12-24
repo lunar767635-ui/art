@@ -1,0 +1,139 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE EYE</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    background: #050505;
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    overflow: hidden;
+    cursor: crosshair;
+}
+
+.eye {
+    width: 320px;
+    height: 210px;
+    background: white;
+    border-radius: 50% 50% 50% 50% / 55% 55% 45% 45%;
+    position: relative;
+    overflow: hidden;
+    box-shadow:
+        0 0 30px rgba(255,255,255,0.15),
+        0 0 100px rgba(255,255,255,0.05);
+    animation: blink 6s infinite;
+}
+
+.iris {
+    width: 115px;
+    height: 115px;
+    background: radial-gradient(
+        circle,
+        #080808 0%,
+        #151515 22%,
+        #542020 38%,
+        #a52a2a 55%,
+        #4a1111 75%,
+        #111 100%
+    );
+    border-radius: 50%;
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.pupil {
+    width: 48px;
+    height: 48px;
+    background: #000;
+    border-radius: 50%;
+    box-shadow: 0 0 10px black;
+}
+
+.eye::after {
+    content: "";
+    position: absolute;
+    top: 20px;
+    left: 65px;
+    width: 30px;
+    height: 15px;
+    background: white;
+    border-radius: 50%;
+    opacity: 0.8;
+}
+
+@keyframes blink {
+    0%, 45%, 48%, 100% {
+        transform: scaleY(1);
+    }
+    46%, 47% {
+        transform: scaleY(0.03);
+    }
+}
+
+.label {
+    position: absolute;
+    bottom: 40px;
+    color: #444;
+    font-family: monospace;
+    letter-spacing: 8px;
+    font-size: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="eye" id="eye">
+    <div class="iris" id="iris">
+        <div class="pupil"></div>
+    </div>
+</div>
+
+<div class="label">IT SEES YOU</div>
+
+<script>
+const eye = document.getElementById("eye");
+const iris = document.getElementById("iris");
+
+document.addEventListener("mousemove", (e) => {
+    const rect = eye.getBoundingClientRect();
+
+    const eyeX = rect.left + rect.width / 2;
+    const eyeY = rect.top + rect.height / 2;
+
+    const dx = e.clientX - eyeX;
+    const dy = e.clientY - eyeY;
+
+    const angle = Math.atan2(dy, dx);
+    const distance = Math.min(
+        Math.sqrt(dx * dx + dy * dy) / 8,
+        45
+    );
+
+    const x = Math.cos(angle) * distance;
+    const y = Math.sin(angle) * distance;
+
+    iris.style.left = `calc(50% + ${x}px)`;
+    iris.style.top = `calc(50% + ${y}px)`;
+});
+</script>
+
+</body>
+</html>
